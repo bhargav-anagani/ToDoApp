@@ -2,25 +2,25 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../api";
+
 const API = `${API_BASE_URL}/api/todos`;
+
 export default function Dashboard({ setAuth }) {
   const [todos, setTodos] = useState([]);
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
-  const [dark, setDark] = useState(true);
-  const [editingId, setEditingId] = useState(null);
-  const [editText, setEditText] = useState("");
   const [priority, setPriority] = useState("Low");
   const [category, setCategory] = useState("General");
   const [dueDate, setDueDate] = useState("");
   const [description, setDescription] = useState("");
-  const [filter, setFilter] = useState("All"); // All, Active, Completed
+  const [filter, setFilter] = useState("All"); 
   const [activeCategory, setActiveCategory] = useState("All");
   const [user, setUser] = useState(null);
   const [selectedTask, setSelectedTask] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
 
   useEffect(() => {
+    document.title = "Dashboard | TaskFlow Pro";
     fetchTodos();
     fetchUser();
   }, []);
@@ -101,38 +101,6 @@ export default function Dashboard({ setAuth }) {
     fetchTodos();
   }
 
-  async function updateTodo(id, updates = {}) {
-    const todoToUpdate = todos.find(t => t._id === id);
-    if (!todoToUpdate) return;
-
-    const body = {
-      text: updates.text !== undefined ? updates.text : todoToUpdate.text,
-      completed: updates.completed !== undefined ? updates.completed : todoToUpdate.completed,
-      priority: updates.priority !== undefined ? updates.priority : todoToUpdate.priority,
-      category: updates.category !== undefined ? updates.category : todoToUpdate.category,
-      dueDate: updates.dueDate !== undefined ? updates.dueDate : todoToUpdate.dueDate,
-      description: updates.description !== undefined ? updates.description : todoToUpdate.description
-    };
-
-    const token = localStorage.getItem("token");
-    await fetch(`${API}/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify(body),
-    });
-    setEditingId(null);
-    setEditText("");
-    fetchTodos();
-  }
-
-  function startEditing(todo) {
-    setEditingId(todo._id);
-    setEditText(todo.text);
-  }
-
   function logout() {
     localStorage.removeItem("token");
     setAuth(false);
@@ -155,476 +123,325 @@ export default function Dashboard({ setAuth }) {
   const completedCount = todos.filter((t) => t.completed).length;
 
   return (
-    <div className={dark ? "dark" : ""}>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex transition-all">
+    <div className="min-h-screen bg-slate-50 flex font-sans">
+      {/* SIDEBAR */}
+      <aside className="hidden lg:flex flex-col w-72 bg-slate-900 border-r border-slate-800 relative z-20">
+        <div className="p-8">
+          <div className="flex items-center gap-3 mb-10 px-2">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-600/20">
+              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="text-xl font-black tracking-tight text-white italic underline underline-offset-8 decoration-blue-500/50">TASKFLOW</span>
+          </div>
 
-        {/* SIDEBAR */}
-        <aside className="hidden lg:flex flex-col w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 p-6">
-          <div className="mb-10">
-            <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500 mb-8">
-              TASKFLOW PRO
-            </h1>
-
+          <div className="space-y-8">
             <nav className="space-y-1">
-              {["All", "Active", "Completed"].map((f) => (
+              <h3 className="px-4 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4">Operations</h3>
+              {[
+                { id: "All", label: "Fleet View", icon: "M4 6h16M4 10h16M4 14h16M4 18h16" },
+                { id: "Active", label: "In Production", icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" },
+                { id: "Completed", label: "Delivered", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" }
+              ].map((f) => (
                 <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`w-full flex justify-between items-center px-4 py-3 rounded-xl transition-all ${filter === f
-                    ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 font-bold"
-                    : "text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${filter === f.id
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                 >
-                  <span>{f} Tasks</span>
-                </button>
-              ))}
-
-              <Link
-                to="/pricing"
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 font-bold mt-4"
-              >
-                <span>⭐ Upgrade to Pro</span>
-              </Link>
-            </nav>
-          </div>
-
-          <div className="mb-10">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4 px-4">Categories</h3>
-            <div className="space-y-1 text-sm font-medium">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`w-full text-left px-4 py-3 rounded-xl transition-all ${activeCategory === cat
-                    ? "bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 font-bold"
-                    : "text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                    }`}
-                >
-                  # {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-auto">
-            <button
-              onClick={logout}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/10 dark:text-red-400 transition-colors font-bold"
-            >
-              Logout
-            </button>
-          </div>
-        </aside>
-
-        {/* MAIN AREA */}
-        <div className="flex-1 flex flex-col h-screen overflow-hidden">
-          {/* NAVBAR */}
-          <header className="flex justify-between items-center px-4 md:px-10 py-5 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-10">
-            <div className="lg:hidden">
-              <h1 className="text-xl font-black text-indigo-600">TF</h1>
-            </div>
-
-            <div className="flex-1 max-w-xl mx-4">
-              <div className="relative">
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search your tasks..."
-                  className="w-full pl-10 pr-4 py-2 rounded-full bg-gray-100 dark:bg-gray-800 border-none outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                <svg className="h-5 w-5 text-gray-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setDark(!dark)}
-                className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition"
-              >
-                {dark ? "☀" : "🌙"}
-              </button>
-              <button
-                onClick={() => setShowProfile(!showProfile)}
-                className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold hover:scale-110 transition cursor-pointer"
-              >
-                {user?.name?.[0]?.toUpperCase() || "U"}
-              </button>
-            </div>
-          </header>
-
-          <main className="flex-1 overflow-y-auto p-4 md:p-10 bg-gray-50 dark:bg-gray-950">
-            <div className="max-w-4xl mx-auto">
-
-              {/* WELCOME */}
-              <div className="mb-6 md:mb-10">
-                <h2 className="text-2xl md:text-4xl font-black text-gray-800 dark:text-white mb-2">My Tasks</h2>
-                <p className="text-sm md:text-base text-gray-500 dark:text-gray-400">Manage your productivity and daily goals with ease.</p>
-              </div>
-
-              {/* STATS */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-10">
-                <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total</p>
-                  <p className="text-3xl font-black dark:text-white">{todos.length}</p>
-                </div>
-                <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800">
-                  <p className="text-xs font-bold text-green-500 uppercase tracking-widest mb-1">Completed</p>
-                  <p className="text-3xl font-black dark:text-white">{completedCount}</p>
-                </div>
-                <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 hidden md:block">
-                  <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-1">Success Rate</p>
-                  <p className="text-3xl font-black dark:text-white">{todos.length > 0 ? Math.round((completedCount / todos.length) * 100) : 0}%</p>
-                </div>
-              </div>
-
-              {/* PRODUCTIVITY CARD */}
-              <div className="mb-10 bg-gradient-to-r from-indigo-600 to-purple-700 p-8 rounded-3xl shadow-xl text-white relative overflow-hidden">
-                <div className="relative z-10">
-                  <h3 className="text-xl font-bold mb-4">Productivity Progress</h3>
-                  <div className="w-full bg-white/20 rounded-full h-3 mb-4 overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${todos.length > 0 ? (completedCount / todos.length) * 100 : 0}%` }}
-                      className="h-full bg-white"
-                    />
-                  </div>
-                  <p className="text-white/80 text-sm italic">
-                    {completedCount === todos.length && todos.length > 0 ? "You're all caught up! High five! 👋" : "Keep going! You're making progress every single day."}
-                  </p>
-                </div>
-                <div className="absolute top-0 right-0 p-8 opacity-20 transform translate-x-1/4 -translate-y-1/4 scale-150">
-                  <svg className="w-48 h-48" fill="white" viewBox="0 0 20 20">
-                    <path d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zM6 10.333v5.43a2 2 0 001.106 1.79l.05.025A4 4 0 008.943 18h5.416a2 2 0 001.962-1.608l1.2-6A2 2 0 0015.56 8H12V4a2 2 0 00-2-2 1 1 0 00-1 1v.667a4 4 0 01-.8 2.4L6.8 7.933a4 4 0 00-.8 2.4z" />
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={f.icon} />
                   </svg>
-                </div>
-              </div>
-
-              {/* INPUT SECTION */}
-              <section className="bg-white dark:bg-gray-900/50 backdrop-blur-xl p-5 md:p-8 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl border border-gray-100 dark:border-indigo-500/20 mb-10 transition-all hover:border-indigo-500/40 hover:shadow-indigo-500/10">
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
-                      <input
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        placeholder="What needs to be done?"
-                        className="w-full text-lg md:text-xl font-bold bg-transparent border-none outline-none focus:ring-0 dark:text-white dark:placeholder-white/40 py-2"
-                      />
-                      <textarea
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Add a detailed description..."
-                        className="w-full text-sm md:text-md font-medium bg-transparent border-none outline-none focus:ring-0 dark:text-indigo-100/70 dark:placeholder-indigo-100/30 py-1 resize-none h-16 md:h-16"
-                      />
-                    </div>
-                    <motion.button
-                      whileHover={{ scale: 1.05, filter: "brightness(1.2)" }}
-                      whileTap={{ scale: 0.95 }}
-                      animate={{
-                        boxShadow: [
-                          "0 0 20px rgba(99, 102, 241, 0.4)",
-                          "0 0 40px rgba(168, 85, 247, 0.6)",
-                          "0 0 20px rgba(99, 102, 241, 0.4)"
-                        ]
-                      }}
-                      transition={{
-                        boxShadow: { duration: 2, repeat: Infinity, ease: "easeInOut" }
-                      }}
-                      onClick={addTodo}
-                      disabled={!text.trim()}
-                      className="group relative inline-flex items-center justify-center px-6 md:px-10 py-3 md:py-4 font-black text-white transition-all duration-300 bg-gradient-to-br from-cyan-400 via-indigo-600 to-purple-700 rounded-2xl shadow-[0_0_30px_rgba(34,211,238,0.4)] hover:shadow-[0_0_50px_rgba(34,211,238,0.6)] disabled:opacity-50 disabled:shadow-none overflow-hidden"
-                    >
-                      <span className="relative z-10 flex items-center gap-2 text-md md:text-lg">
-                        Add Task
-                        <motion.span
-                          animate={{ rotate: [0, 90, 0] }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                          className="text-xl md:text-2xl"
-                        >
-                          +
-                        </motion.span>
-                      </span>
-
-                      {/* SHINY SWEEP EFFECT */}
-                      <div className="absolute inset-0 w-full h-full transform translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-30deg]"></div>
-
-                      {/* ELECTRIC BORDER GLOW */}
-                      <div className="absolute inset-0 rounded-2xl border-2 border-white/30 group-hover:border-white/60 transition-colors"></div>
-                    </motion.button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-4 pt-4 border-t border-gray-100 dark:border-gray-800">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-gray-400">PRIORITY</span>
-                      <select
-                        value={priority}
-                        onChange={(e) => setPriority(e.target.value)}
-                        className="bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm px-3 py-1 outline-none dark:text-gray-300"
-                      >
-                        <option>Low</option>
-                        <option>Medium</option>
-                        <option>High</option>
-                      </select>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-gray-400">CATEGORY</span>
-                      <input
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        placeholder="Work, Life..."
-                        className="bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm px-3 py-1 outline-none w-24 dark:text-gray-300"
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-gray-400">DUE DATE</span>
-                      <input
-                        type="date"
-                        value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
-                        className="bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm px-3 py-1 outline-none dark:text-gray-300"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* TASK LIST */}
-              <AnimatePresence mode="popLayout">
-                {filteredTodos.length === 0 ? (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="text-center py-20"
-                  >
-                    <div className="text-6xl mb-4">✨</div>
-                    <h3 className="text-xl font-bold text-gray-400">No tasks found in this view</h3>
-                  </motion.div>
-                ) : (
-                  <ul className="space-y-4">
-                    {filteredTodos.map((todo) => (
-                      <motion.li
-                        key={todo._id}
-                        layout
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        whileHover={{ y: -2 }}
-                        className="group flex items-center gap-3 md:gap-4 bg-white dark:bg-gray-900 p-4 md:p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 transition-all hover:shadow-md cursor-pointer"
-                        onClick={() => setSelectedTask(todo)}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={todo.completed}
-                          onChange={(e) => {
-                            e.stopPropagation();
-                            toggleTodo(todo._id, todo.completed);
-                          }}
-                          className="w-6 h-6 rounded-full border-2 border-indigo-500 checked:bg-indigo-500 transition-all cursor-pointer appearance-none checked:after:content-['✓'] checked:after:text-white checked:after:flex checked:after:justify-center checked:after:items-center"
-                        />
-
-                        <div className="flex-1 min-w-0">
-                          {editingId === todo._id ? (
-                            <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                              <input
-                                autoFocus
-                                value={editText}
-                                onChange={(e) => setEditText(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && updateTodo(todo._id, { text: editText })}
-                                className="flex-1 bg-gray-50 dark:bg-gray-800 border-none rounded-xl px-4 py-2 outline-none dark:text-white"
-                              />
-                              <button onClick={() => updateTodo(todo._id, { text: editText })} className="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Save</button>
-                            </div>
-                          ) : (
-                            <div>
-                              <h3 className={`text-lg font-semibold truncate transition-all ${todo.completed ? "line-through text-gray-400 opacity-60" : "text-gray-800 dark:text-white"}`}>
-                                {todo.text}
-                              </h3>
-                              <div className="flex flex-wrap items-center gap-3 mt-1">
-                                <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${todo.priority === "High" ? "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400" :
-                                  todo.priority === "Medium" ? "bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400" :
-                                    "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
-                                  }`}>
-                                  {todo.priority || "Low"}
-                                </span>
-                                {todo.category && (
-                                  <span className="text-[10px] font-bold text-gray-400 flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-                                    {todo.category}
-                                  </span>
-                                )}
-                                {todo.dueDate && (
-                                  <span className="text-xs font-bold text-indigo-500 flex items-center gap-1 bg-indigo-50 dark:bg-indigo-900/20 px-2 py-0.5 rounded-md">
-                                    📅 {new Date(todo.dueDate).toLocaleDateString()}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {editingId !== todo._id && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                startEditing(todo);
-                              }}
-                              className="p-2 text-gray-400 hover:text-indigo-600 transition"
-                            >
-                              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                            </button>
-                          )}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteTodo(todo._id);
-                            }}
-                            className="p-2 text-gray-400 hover:text-red-600 transition"
-                          >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                          </button>
-                        </div>
-                      </motion.li>
-                    ))}
-                  </ul>
-                )}
-              </AnimatePresence>
-            </div>
-          </main>
-        </div>
-
-        {/* TASK DETAIL MODAL */}
-        <AnimatePresence>
-          {selectedTask && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-6"
-              onClick={() => setSelectedTask(null)}
-            >
-              <motion.div
-                initial={{ scale: 0.9, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.9, y: 20 }}
-                className="bg-white dark:bg-gray-900 w-full max-w-lg rounded-3xl p-8 shadow-2xl overflow-hidden relative"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  onClick={() => setSelectedTask(null)}
-                  className="absolute top-6 right-6 text-gray-400 hover:text-gray-600 dark:hover:text-white transition"
-                >
-                  ✕
+                  <span className="text-sm font-bold">{f.label}</span>
                 </button>
+              ))}
+            </nav>
 
-                <div className="mb-6">
-                  <span className={`text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-4 inline-block ${selectedTask.priority === "High" ? "bg-red-100 text-red-600 dark:bg-red-900/30" :
-                    selectedTask.priority === "Medium" ? "bg-orange-100 text-orange-600 dark:bg-orange-900/30" :
-                      "bg-blue-100 text-blue-600 dark:bg-blue-900/30"
-                    }`}>
-                    {selectedTask.priority} Priority
-                  </span>
-                  <h2 className="text-3xl font-black text-gray-800 dark:text-white leading-tight">
-                    {selectedTask.text}
-                  </h2>
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Description</h4>
-                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                      {selectedTask.description || "No description provided for this task."}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-8 py-6 border-t border-gray-100 dark:border-gray-800">
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Due Date</h4>
-                      <p className="text-indigo-600 font-bold">
-                        {selectedTask.dueDate ? new Date(selectedTask.dueDate).toLocaleDateString() : "No deadline"}
-                      </p>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Category</h4>
-                      <p className="text-purple-600 font-bold">
-                        {selectedTask.category || "General"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-8 flex gap-4">
+            <div className="space-y-1">
+              <h3 className="px-4 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4">Projects</h3>
+              <div className="max-h-[200px] overflow-y-auto pr-2 custom-scrollbar">
+                {categories.map(cat => (
                   <button
-                    onClick={() => {
-                      toggleTodo(selectedTask._id, selectedTask.completed);
-                      setSelectedTask(null);
-                    }}
-                    className={`flex-1 py-4 rounded-2xl font-bold transition ${selectedTask.completed
-                      ? "bg-gray-100 text-gray-600 dark:bg-gray-800"
-                      : "bg-indigo-600 text-white hover:bg-indigo-700"
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all ${activeCategory === cat
+                      ? "text-blue-400 font-bold bg-blue-400/5"
+                      : "text-slate-500 hover:text-slate-300 hover:bg-white/5"
                       }`}
                   >
-                    {selectedTask.completed ? "Mark as Active" : "Mark as Completed"}
+                    <span className="opacity-40 text-xs">#</span>
+                    <span className="text-sm">{cat}</span>
                   </button>
-                  <button
-                    onClick={() => {
-                      deleteTodo(selectedTask._id);
-                      setSelectedTask(null);
-                    }}
-                    className="px-6 rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/10 dark:text-red-400 transition font-bold"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
 
-        {/* PROFILE DROPDOWN/MODAL */}
-        <AnimatePresence>
-          {showProfile && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="fixed top-20 right-10 bg-white dark:bg-gray-900 p-6 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 z-50 w-64"
+        <div className="mt-auto p-6 space-y-3">
+          <Link
+            to="/pricing"
+            className="flex items-center gap-3 p-4 rounded-xl bg-blue-800 text-white shadow-xl shadow-blue-900/40 group hover:bg-blue-700 transition-all border border-blue-600/50"
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-black text-[10px]">PRO</div>
+            <div className="text-left">
+              <p className="text-xs font-black">Elite Protocol</p>
+              <p className="text-[10px] opacity-70">Scale production</p>
+            </div>
+          </Link>
+
+          <button
+            onClick={logout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:text-red-400 hover:bg-red-400/5 transition-all font-bold text-sm"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Logout session
+          </button>
+        </div>
+      </aside>
+
+      {/* CONTENT */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <header className="flex justify-between items-center px-10 py-5 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+          <div className="flex-1 max-w-xl">
+            <div className="relative group">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Locate objectives or records..."
+                className="w-full pl-10 pr-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 outline-none transition-all focus:ring-4 focus:ring-blue-600/5 focus:border-blue-600 text-sm font-medium"
+              />
+              <svg className="h-4 w-4 text-slate-400 absolute left-3.5 top-[11px]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6">
+            <div className="flex flex-col items-end hidden sm:flex">
+                <span className="text-xs font-black text-slate-900 mb-0.5">{user?.name || "Corporate User"}</span>
+                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">{user?.subscriptionPlan || "Standard"} License</span>
+            </div>
+            <button 
+              onClick={() => setShowProfile(!showProfile)}
+              className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white border border-slate-700 shadow-lg hover:scale-105 transition-all"
             >
-              <div className="flex flex-col items-center text-center space-y-4">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-2xl text-white font-black">
-                  {user?.name?.[0]?.toUpperCase() || "U"}
+              <span className="text-sm font-black">{user?.name?.[0]?.toUpperCase() || "C"}</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-10 bg-slate-50">
+          <div className="max-w-5xl mx-auto">
+            {/* WELCOME */}
+            <div className="mb-12">
+              <h2 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">Mission Control</h2>
+              <p className="text-slate-500 font-medium italic">Status: {todos.length - completedCount > 0 ? `${todos.length - completedCount} active objectives remaining` : "All production targets met"}</p>
+            </div>
+
+            {/* QUICK STATS */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+              {[
+                { label: "Delivered", val: completedCount, color: "text-emerald-600", bg: "bg-emerald-50" },
+                { label: "At Risk", val: todos.filter(t => t.priority === "High" && !t.completed).length, color: "text-red-600", bg: "bg-red-50" },
+                { label: "Efficiency", val: `${todos.length > 0 ? Math.round((completedCount/todos.length)*100) : 0}%`, color: "text-blue-600", bg: "bg-blue-50" }
+              ].map((s, i) => (
+                <div key={i} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">{s.label}</p>
+                  <p className={`text-3xl font-black ${s.color}`}>{s.val}</p>
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold dark:text-white">{user?.name || "User"}</h3>
-                  <p className="text-sm text-gray-400">{user?.email || "No email"}</p>
-                  <div className="mt-2 inline-block px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase">
-                    {user?.subscriptionPlan || "free"} PLAN
+              ))}
+            </div>
+
+            {/* INPUT */}
+            <section className="bg-white border border-slate-200 rounded-3xl p-10 mb-12 shadow-md">
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col md:flex-row items-center gap-6">
+                  <div className="flex-1 w-full">
+                    <input
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder="Initialize new objective..."
+                      className="w-full text-2xl font-bold bg-transparent border-none outline-none focus:ring-0 text-slate-900 placeholder-slate-300"
+                    />
+                    <input
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Add technical specifications or context..."
+                      className="w-full text-sm font-medium bg-transparent border-none outline-none focus:ring-0 text-slate-500 placeholder-slate-400 mt-1"
+                    />
+                  </div>
+                  <button
+                    onClick={addTodo}
+                    disabled={!text.trim()}
+                    className="px-10 py-4 bg-blue-900 text-white rounded-xl font-bold text-sm hover:bg-blue-950 transition-all shadow-xl shadow-blue-900/20 disabled:hidden"
+                  >
+                    Execute Command
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-8 pt-8 border-t border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Priority</span>
+                    <select
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 px-3 py-1.5 outline-none focus:border-blue-500"
+                    >
+                      <option>Low</option>
+                      <option>Medium</option>
+                      <option>High</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tag</span>
+                    <input
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      placeholder="e.g. Operations"
+                      className="bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 px-3 py-1.5 outline-none w-32 focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Deadline</span>
+                    <input
+                      type="date"
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 px-3 py-1.5 outline-none focus:border-blue-500"
+                    />
                   </div>
                 </div>
-                <div className="w-full pt-4 border-t border-gray-100 dark:border-gray-800">
-                  <Link
-                    to="/pricing"
-                    className="block w-full py-2 mb-2 rounded-xl text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/10 transition font-bold"
-                    onClick={() => setShowProfile(false)}
+              </div>
+            </section>
+
+            {/* LIST */}
+            <div className="space-y-4">
+              <AnimatePresence mode="popLayout">
+                {filteredTodos.map((todo) => (
+                  <motion.div
+                    key={todo._id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    className="group flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-200 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-900/5 transition-all cursor-pointer"
+                    onClick={() => setSelectedTask(todo)}
                   >
-                    Pricing & Plans
-                  </Link>
-                  <button
-                    onClick={logout}
-                    className="w-full py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 transition font-bold"
+                    <div className="flex items-center gap-6 flex-1 min-w-0">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleTodo(todo._id, todo.completed); }}
+                        className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${todo.completed ? "bg-blue-600 border-blue-600 text-white" : "bg-slate-50 border-slate-200"}`}
+                      >
+                        {todo.completed && <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={4}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                      </button>
+                      <div className="flex-1 truncate pr-6">
+                        <h3 className={`text-lg font-bold transition-all ${todo.completed ? "text-slate-300 italic line-through" : "text-slate-900"}`}>{todo.text}</h3>
+                        <div className="flex items-center gap-4 mt-1">
+                          <span className={`text-[9px] font-black uppercase tracking-widest ${todo.priority === "High" ? "text-red-500" : "text-blue-500"}`}>{todo.priority} Priority</span>
+                          {todo.category && <span className="text-[9px] font-bold text-slate-400 flex items-center gap-1.5"><div className="w-1 h-1 rounded-full bg-slate-300" />{todo.category}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={(e) => { e.stopPropagation(); deleteTodo(todo._id); }} className="p-2 text-slate-400 hover:text-red-600 transition-all">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* MODAL */}
+      <AnimatePresence>
+        {selectedTask && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-6"
+            onClick={() => setSelectedTask(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              className="bg-white rounded-[2rem] w-full max-w-2xl p-12 shadow-2xl relative border border-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button 
+                onClick={() => setSelectedTask(null)}
+                className="absolute top-8 right-8 text-slate-300 hover:text-slate-900 transition-all font-bold text-xl"
+              >✕</button>
+              <div className="mb-10">
+                <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 ${selectedTask.priority === "High" ? "bg-red-50 text-red-600" : "bg-blue-50 text-blue-600"}`}>{selectedTask.priority} PRIORITY</span>
+                <h2 className="text-4xl font-black text-slate-900 tracking-tight leading-tight">{selectedTask.text}</h2>
+              </div>
+              <div className="space-y-10">
+                <div>
+                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Specifications</h4>
+                  <p className="text-slate-700 text-lg leading-relaxed font-medium bg-slate-50 p-6 rounded-2xl border border-slate-100 italic">{selectedTask.description || "No technical documentation provided."}</p>
+                </div>
+                <div className="flex flex-wrap gap-8 items-center text-slate-500">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest leading-none mb-1">Tag</p>
+                    <p className="text-sm font-bold text-slate-900">#{selectedTask.category || "General"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest leading-none mb-1">Deadline</p>
+                    <p className="text-sm font-bold text-slate-900">{selectedTask.dueDate ? new Date(selectedTask.dueDate).toLocaleDateString() : "No timestamp"}</p>
+                  </div>
+                </div>
+                <div className="flex gap-4 pt-6">
+                  <button 
+                    onClick={() => { toggleTodo(selectedTask._id, selectedTask.completed); setSelectedTask(null); }}
+                    className="flex-1 py-4 bg-blue-900 text-white rounded-xl font-bold shadow-lg shadow-blue-900/20"
                   >
-                    Logout
+                    {selectedTask.completed ? "Re-open Mission" : "Mark as Delivered"}
                   </button>
+                  <button onClick={() => { deleteTodo(selectedTask._id); setSelectedTask(null); }} className="px-6 py-4 bg-white border border-slate-200 text-red-600 rounded-xl font-bold hover:bg-red-50">Archive</button>
                 </div>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* PROFILE */}
+      <AnimatePresence>
+        {showProfile && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="fixed top-24 right-10 bg-white border border-slate-200 rounded-2xl p-6 w-80 shadow-2xl z-50"
+          >
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-xl bg-slate-900 flex items-center justify-center text-white text-2xl font-black mb-4">
+                {user?.name?.[0]?.toUpperCase() || "U"}
+              </div>
+              <h3 className="text-lg font-black text-slate-900 leading-tight">{user?.name}</h3>
+              <p className="text-xs text-slate-400 font-bold mt-1">{user?.email}</p>
+              <div className="w-full h-px bg-slate-100 my-6" />
+              <button 
+                onClick={logout}
+                className="w-full py-3 rounded-lg text-red-600 font-bold hover:bg-red-50 transition-all text-sm"
+              >
+                Terminate Session
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

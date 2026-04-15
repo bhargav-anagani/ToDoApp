@@ -3,8 +3,62 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --primary: #1e3a8a;       /* Navy Blue */
+    --primary-hover: #1e40af;
+    --secondary: #3b82f6;     /* Blue */
+    --background: #f8fafc;    /* Light Grey */
+    --text-main: #111827;     /* Dark Grey */
+    --text-muted: #64748b;    /* Slate-500 */
+    --border: #e2e8f0;        /* Slate-200 */
+  }
+
   body {
-    @apply bg-gray-100;
+    @apply antialiased bg-[var(--background)] text-[var(--text-main)] transition-colors duration-300;
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', sans-serif;
+    @apply font-bold tracking-tight text-[var(--text-main)];
+  }
+
+  /* Professional Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
+  }
+}
+
+@layer components {
+  .card-base {
+    @apply bg-white border border-[var(--border)] rounded-xl shadow-sm;
+  }
+  
+  .btn-primary {
+    @apply px-5 py-2.5 rounded-lg font-semibold bg-[var(--primary)] text-white 
+           hover:bg-[var(--primary-hover)] transition-all active:scale-[0.98] 
+           disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-blue-900/10;
+  }
+
+  .btn-secondary {
+    @apply px-5 py-2.5 rounded-lg font-semibold bg-white text-slate-700 border border-slate-200
+           hover:bg-slate-50 transition-all active:scale-[0.98];
+  }
+
+  .input-base {
+    @apply w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900
+           placeholder:text-slate-400 outline-none transition-all
+           focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500;
+  }
+
+  .label-base {
+    @apply block text-sm font-bold text-slate-700 mb-1.5;
   }
 }
 

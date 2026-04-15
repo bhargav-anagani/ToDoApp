@@ -1,0 +1,56 @@
+services:
+  # MongoDB Service
+  db:
+    image: mongo:latest
+    container_name: todo-db
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  # Backend Service
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: todo-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    depends_on:
+      - db
+    environment:
+      - MONGO_URI=mongodb://db:27017/todo_app
+      - PORT=5000
+      - JWT_SECRET=todoapp2566
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_test_Sbkprmbmyp3fDi}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-SQkylcgdoEnqECmeQbCwHh3X}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-455155902418-3tkubeq5j5p344eijl3sdo63ockfkire.apps.googleusercontent.com}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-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}
+    networks:
+      - todo-network
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=http://localhost:5000
+        - REACT_APP_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-455155902418-3tkubeq5j5p344eijl3sdo63ockfkire.apps.googleusercontent.com}
+    container_name: todo-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - todo-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  todo-network:
+    driver: bridge

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { API_BASE_URL } from "../api";
 
 const Pricing = () => {
@@ -26,7 +27,7 @@ const Pricing = () => {
     fetchUser();
   }, [fetchUser]);
 
-  const handleUpgrade = async () => {
+  const handleUpgrade = async (planPrice) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
@@ -34,7 +35,7 @@ const Pricing = () => {
       // 1. Create order on backend
       const { data: order } = await axios.post(
         `${API_BASE_URL}/api/payment/create-order`,
-        {},
+        { amount: planPrice },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
@@ -43,8 +44,8 @@ const Pricing = () => {
         key: process.env.REACT_APP_RAZORPAY_KEY_ID || "rzp_test_Sbkprmbmyp3fDi", 
         amount: order.amount,
         currency: order.currency,
-        name: "ToDoApp Pro",
-        description: "Unlimited Todos & Priority Tasks",
+        name: "TaskFlow Pro",
+        description: "Elite Professional Subscription",
         order_id: order.id,
         handler: async (response) => {
           try {
@@ -58,7 +59,8 @@ const Pricing = () => {
               },
               { headers: { Authorization: `Bearer ${token}` } }
             );
-            alert("Upgrade Successful! You are now a Pro member.");
+            alert("Upgrade Successful! You are now an Elite member.");
+            fetchUser();
             navigate("/dashboard");
           } catch (err) {
             alert("Payment verification failed.");
@@ -69,7 +71,7 @@ const Pricing = () => {
           email: user?.email,
         },
         theme: {
-          color: "#3b82f6",
+          color: "#1e3a8a",
         },
       };
 
@@ -84,179 +86,97 @@ const Pricing = () => {
   };
 
   return (
-    <div className="pricing-container">
-      <h1 className="pricing-title">Choose Your Plan</h1>
-      <p className="pricing-subtitle">Unlock your full productivity potential</p>
-
-      <div className="pricing-grid">
-        {/* FREE PLAN */}
-        <div className="pricing-card">
-          <div className="plan-header">
-            <h2>Free</h2>
-            <div className="price">₹0<span>/month</span></div>
-          </div>
-          <ul className="plan-features">
-            <li>Up to 10 Tasks</li>
-            <li>Basic Priority Tags</li>
-            <li>Standard Dashboard</li>
-            <li className="disabled">Premium Skins</li>
-            <li className="disabled">Priority Support</li>
-          </ul>
-          <button className="plan-btn secondary" disabled>
-            {user?.subscriptionPlan === "free" ? "Current Plan" : "Basic"}
-          </button>
-        </div>
-
-        {/* PRO PLAN */}
-        <div className="pricing-card pro featured">
-          <div className="featured-badge">MOST POPULAR</div>
-          <div className="plan-header">
-            <h2>Pro</h2>
-            <div className="price">₹99<span>/month</span></div>
-          </div>
-          <ul className="plan-features">
-            <li>Unlimited Tasks</li>
-            <li>Advanced Priority Tags</li>
-            <li>Custom Categories</li>
-            <li>Premium Themes</li>
-            <li>24/7 Support</li>
-          </ul>
-          <button 
-            className="plan-btn primary" 
-            onClick={handleUpgrade}
-            disabled={loading || user?.subscriptionPlan === "pro"}
-          >
-            {loading ? "Processing..." : user?.subscriptionPlan === "pro" ? "Active" : "Upgrade to Pro"}
-          </button>
-        </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center py-20 px-6 font-sans">
+      
+      <div className="absolute top-10 left-10">
+        <button 
+          onClick={() => navigate("/dashboard")}
+          className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-all font-bold text-sm bg-white px-5 py-2.5 rounded-xl border border-slate-200 shadow-sm"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M10 19l-7-7m7 7H3" /></svg>
+          Back to Dashboard
+        </button>
       </div>
 
-      <style>{`
-        .pricing-container {
-          padding: 80px 20px;
-          max-width: 1000px;
-          margin: 0 auto;
-          text-align: center;
-          font-family: 'Inter', sans-serif;
-        }
-        .pricing-title {
-          font-size: 3rem;
-          font-weight: 800;
-          margin-bottom: 10px;
-          background: linear-gradient(135deg, #1e293b 0%, #3b82f6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-        .pricing-subtitle {
-          color: #64748b;
-          font-size: 1.25rem;
-          margin-bottom: 50px;
-        }
-        .pricing-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 30px;
-          margin-top: 20px;
-        }
-        .pricing-card {
-          background: white;
-          border-radius: 20px;
-          padding: 40px;
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-          border: 1px solid #e2e8f0;
-          position: relative;
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .pricing-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.15);
-        }
-        .pricing-card.featured {
-          border: 2px solid #3b82f6;
-          transform: scale(1.05);
-        }
-        .pricing-card.featured:hover {
-          transform: scale(1.05) translateY(-5px);
-        }
-        .featured-badge {
-          position: absolute;
-          top: -15px;
-          left: 50%;
-          transform: translateX(-50%);
-          background: #3b82f6;
-          color: white;
-          padding: 5px 15px;
-          border-radius: 20px;
-          font-size: 0.75rem;
-          font-weight: 700;
-        }
-        .plan-header h2 {
-          font-size: 1.5rem;
-          color: #1e293b;
-          margin-bottom: 15px;
-        }
-        .price {
-          font-size: 2.5rem;
-          font-weight: 800;
-          color: #0f172a;
-          margin-bottom: 30px;
-        }
-        .price span {
-          font-size: 1rem;
-          color: #64748b;
-          font-weight: 400;
-        }
-        .plan-features {
-          list-style: none;
-          padding: 0;
-          margin: 0 0 40px 0;
-          text-align: left;
-        }
-        .plan-features li {
-          padding: 12px 0;
-          color: #475569;
-          font-size: 0.95rem;
-          display: flex;
-          align-items: center;
-        }
-        .plan-features li::before {
-          content: '✓';
-          margin-right: 12px;
-          color: #10b981;
-          font-weight: 800;
-        }
-        .plan-features li.disabled {
-          color: #cbd5e1;
-          text-decoration: line-through;
-        }
-        .plan-features li.disabled::before {
-          color: #cbd5e1;
-        }
-        .plan-btn {
-          width: 100%;
-          padding: 14px;
-          border-radius: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          border: none;
-        }
-        .plan-btn.primary {
-          background: #3b82f6;
-          color: white;
-        }
-        .plan-btn.primary:hover:not(:disabled) {
-          background: #2563eb;
-        }
-        .plan-btn.secondary {
-          background: #f1f5f9;
-          color: #64748b;
-        }
-        .plan-btn:disabled {
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
-      `}</style>
+      <div className="text-center mb-20 max-w-2xl">
+        <h1 className="text-5xl font-black text-slate-900 mb-6 tracking-tight font-display">Enterprise Scaling</h1>
+        <p className="text-lg font-medium text-slate-500">Professional-grade productivity tools for high-output individuals and growing teams.</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
+        {[
+          {
+            name: "Standard",
+            price: "Free",
+            desc: "For personal task tracking and small projects.",
+            features: ["5 Workspaces", "10 Projects per Workspace", "Basic Analytics", "Community Support"],
+            cta: user?.subscriptionPlan === "free" ? "Current Plan" : "Downgrade",
+            highlight: false,
+            priceVal: "0"
+          },
+          {
+            name: "Elite Pro",
+            price: "₹99",
+            desc: "For professionals requiring limitless scaling and deep insights.",
+            features: ["Unlimited Workspaces", "Unlimited Projects", "AI-Powered Insights", "Priority 24/7 Support", "Custom Team Branding"],
+            cta: user?.subscriptionPlan === "pro" ? "Protocol Active" : "Upgrade to Elite",
+            highlight: true,
+            priceVal: "99"
+          }
+        ].map((plan, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className={`relative p-10 rounded-3xl border flex flex-col ${plan.highlight 
+              ? "bg-white border-blue-600 shadow-2xl shadow-blue-900/10 ring-4 ring-blue-600/5" 
+              : "bg-white border-slate-200 shadow-sm"
+            }`}
+          >
+            {plan.highlight && (
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg shadow-blue-600/30">
+                Recommended for Teams
+              </div>
+            )}
+
+            <div className="mb-8">
+              <h3 className="text-xl font-black text-slate-900 mb-2">{plan.name}</h3>
+              <div className="flex items-baseline gap-1 mb-4">
+                <span className="text-4xl font-black text-slate-900">{plan.price}</span>
+                {plan.price !== "Free" && <span className="text-slate-400 font-bold">/lifetime</span>}
+              </div>
+              <p className="text-sm font-medium text-slate-500 leading-relaxed">{plan.desc}</p>
+            </div>
+
+            <div className="space-y-4 mb-10 flex-1">
+              {plan.features.map((f, fi) => (
+                <div key={fi} className="flex items-center gap-3">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${plan.highlight ? "bg-blue-50 text-blue-600" : "bg-slate-50 text-slate-400"}`}>
+                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={4}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </div>
+                  <span className="text-sm font-bold text-slate-700">{f}</span>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={() => plan.highlight && user?.subscriptionPlan !== "pro" && handleUpgrade(plan.priceVal)}
+              disabled={(plan.highlight && user?.subscriptionPlan === "pro") || (!plan.highlight) || loading}
+              className={`w-full py-4 rounded-xl font-black text-sm transition-all ${plan.highlight && user?.subscriptionPlan !== "pro"
+                ? "bg-blue-900 text-white hover:bg-blue-950 shadow-xl shadow-blue-900/20 active:scale-[0.98]" 
+                : "bg-slate-50 text-slate-400 cursor-not-allowed"
+              }`}
+            >
+              {loading && plan.highlight ? "Initializing..." : plan.cta}
+            </button>
+          </motion.div>
+        ))}
+      </div>
+
+      <p className="mt-16 text-slate-400 text-xs font-bold uppercase tracking-widest opacity-60">
+        &copy; 2026 TASKFLOW ENTERPRISE SOLUTIONS. ALL RIGHTS RESERVED.
+      </p>
     </div>
   );
 };
