@@ -110,7 +110,7 @@ export default function Login({ setAuth }) {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider">Password</label>
-                <a href="#" className="text-xs font-bold text-blue-600 hover:text-blue-700">Forgot?</a>
+                <button type="button" className="text-xs font-bold text-blue-600 hover:text-blue-700">Forgot?</button>
               </div>
               <input
                 type="password"
