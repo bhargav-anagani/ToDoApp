@@ -9,6 +9,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Health Check Endpoint
+app.get("/health", (req, res) => {
+  res.status(200).send("OK");
+});
+
 // routes
 const todoRoutes = require("./routes/todoRoutes");
 app.use("/api/todos", todoRoutes);
@@ -22,9 +27,18 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Something went wrong on the server!" });
 });
 
-mongoose.connect(process.env.MONGO_URI)
-.then(() => console.log("MongoDB Connected"))
-.catch(err => console.log(err));
+const connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("MongoDB Connected...");
+  } catch (err) {
+    console.error("MongoDB connection error:", err.message);
+    console.log("Retrying connection in 5 seconds...");
+    setTimeout(connectDB, 5000);
+  }
+};
+
+connectDB();
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

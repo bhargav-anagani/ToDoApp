@@ -12,8 +12,15 @@ const router = express.Router();
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email, and password are required" });
+    }
+
     const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ message: "User already exists" });
+    if (existingUser) {
+      return res.status(400).json({ message: "An account with this email already exists. Please sign in instead." });
+    }
 
     const hashed = await bcrypt.hash(password, 10);
     const user = new User({ name, email, password: hashed });
@@ -22,6 +29,13 @@ router.post("/register", async (req, res) => {
     res.json({ message: "User registered" });
   } catch (error) {
     console.error("Register Error:", error);
+    // Handle MongoDB duplicate key error (race condition or stray index)
+    if (error.code === 11000) {
+      if (error.keyPattern && error.keyPattern.email) {
+        return res.status(400).json({ message: "An account with this email already exists. Please sign in instead." });
+      }
+      return res.status(400).json({ message: "An account with this information already exists." });
+    }
     res.status(500).json({ message: "Server error during registration" });
   }
 });
@@ -78,21 +92,44 @@ router.get("/me", async (req, res) => {
 router.post("/google", async (req, res) => {
   try {
     const { credential } = req.body;
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+
+    if (!credential) {
+      return res.status(400).json({ message: "Google credential is missing" });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      console.error("GOOGLE_CLIENT_ID is not set in environment variables!");
+      return res.status(500).json({ message: "Google auth is not configured on the server" });
+    }
+
+    let ticket;
+    try {
+      ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+    } catch (verifyError) {
+      console.error("Google token verification failed:", verifyError.message);
+      return res.status(401).json({ message: "Invalid Google token. Please try signing in again." });
+    }
+
     const payload = ticket.getPayload();
-    const { sub: googleId, email, name } = payload;
+    const { sub: googleId, email, name, email_verified } = payload;
+
+    if (!email_verified) {
+      return res.status(400).json({ message: "Google account email is not verified" });
+    }
 
     let user = await User.findOne({ email });
 
     if (user) {
+      // Link Google account if user registered with email/password
       if (!user.googleId) {
         user.googleId = googleId;
         await user.save();
       }
     } else {
+      // Create new user from Google account
       user = new User({
         name,
         email,
@@ -107,7 +144,7 @@ router.post("/google", async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.json({ token });
+    res.json({ token, user: { name: user.name, email: user.email } });
   } catch (error) {
     console.error("Google Auth Error:", error);
     res.status(500).json({ message: "Server error during Google auth" });
